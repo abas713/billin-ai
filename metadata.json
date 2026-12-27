@@ -1,0 +1,6 @@
+{
+  "name": "NusantaraNet ISP Billing",
+  "description": "Aplikasi billing ISP terpadu dengan manajemen pelanggan, invoice otomatis, kasir struk thermal, pembayaran online, laporan keuangan bersih/kotor, notifikasi WhatsApp, tiket komplain, integrasi RADIUS/MikroTik, manajemen role, dan peta monitoring jaringan FTTH real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

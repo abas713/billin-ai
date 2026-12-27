@@ -1,0 +1,473 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'umartriwangga@gmail.com';
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasRole(roleName) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc().data.role == roleName
+        && userDoc().data.status == 'aktif';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || hasRole('admin');
+    }
+
+    function isTeknisi() {
+      return hasRole('teknisi');
+    }
+
+    function isMarketing() {
+      return hasRole('marketing');
+    }
+
+    function isMitra() {
+      return hasRole('mitra');
+    }
+
+    function isStaff() {
+      return isAdmin() || isTeknisi() || isMarketing() || isMitra();
+    }
+
+    function isOpsStaff() {
+      return isAdmin() || isTeknisi();
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'phone', 'address', 'status', 'partnerCode', 'commissionRate', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['admin', 'teknisi', 'pelanggan', 'marketing', 'mitra']
+        && data.status in ['aktif', 'nonaktif']
+        && isOptString(data, 'phone', 32)
+        && isOptString(data, 'address', 300)
+        && isOptString(data, 'partnerCode', 40)
+        && isOptNumber(data, 'commissionRate', 0, 100);
+    }
+
+    function isValidPackage(data) {
+      return data.keys().hasAll(['name', 'speedDownMbps', 'speedUpMbps', 'price', 'mikrotikProfile', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'speedDownMbps', 'speedUpMbps', 'price', 'mikrotikProfile', 'radiusGroup', 'description', 'active', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.speedDownMbps is number && data.speedDownMbps > 0 && data.speedDownMbps <= 100000
+        && data.speedUpMbps is number && data.speedUpMbps > 0 && data.speedUpMbps <= 100000
+        && data.price is number && data.price >= 0 && data.price <= 500000000
+        && data.mikrotikProfile is string && data.mikrotikProfile.size() >= 1 && data.mikrotikProfile.size() <= 80
+        && isOptString(data, 'radiusGroup', 80)
+        && isOptString(data, 'description', 300)
+        && data.active is bool;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['code', 'fullName', 'phone', 'address', 'packageName', 'monthlyFee', 'dueDay', 'pppoeUser', 'status', 'onlineStatus', 'lat', 'lng', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'ownerUid', 'fullName', 'phone', 'email', 'address', 'packageId', 'packageName', 'monthlyFee', 'dueDay', 'pppoeUser', 'ipAddress', 'odpCode', 'ontSn', 'rxPowerDbm', 'lat', 'lng', 'status', 'onlineStatus', 'bandwidthUsedMbps', 'mitraName', 'createdAt', 'updatedAt'])
+        && isValidId(data.code)
+        && isOptString(data, 'ownerUid', 128)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 32
+        && isOptString(data, 'email', 160)
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 300
+        && isOptString(data, 'packageId', 128)
+        && data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 100
+        && data.monthlyFee is number && data.monthlyFee >= 0 && data.monthlyFee <= 500000000
+        && data.dueDay is number && data.dueDay >= 1 && data.dueDay <= 31
+        && data.pppoeUser is string && data.pppoeUser.size() >= 1 && data.pppoeUser.size() <= 80
+        && isOptString(data, 'ipAddress', 45)
+        && isOptString(data, 'odpCode', 40)
+        && isOptString(data, 'ontSn', 64)
+        && isOptNumber(data, 'rxPowerDbm', -60, 10)
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.status in ['aktif', 'isolir', 'nonaktif']
+        && data.onlineStatus in ['online', 'offline']
+        && isOptNumber(data, 'bandwidthUsedMbps', 0, 100000)
+        && isOptString(data, 'mitraName', 100);
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll(['invoiceNumber', 'customerId', 'customerName', 'period', 'amount', 'discount', 'tax', 'total', 'dueDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['invoiceNumber', 'customerId', 'customerName', 'customerOwnerUid', 'customerPhone', 'packageName', 'period', 'amount', 'discount', 'tax', 'total', 'dueDate', 'status', 'paymentMethod', 'gatewayRef', 'paidAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.invoiceNumber)
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && isOptString(data, 'customerOwnerUid', 128)
+        && isOptString(data, 'customerPhone', 32)
+        && isOptString(data, 'packageName', 100)
+        && data.period is string && data.period.size() >= 4 && data.period.size() <= 20
+        && data.amount is number && data.amount >= 0 && data.amount <= 500000000
+        && data.discount is number && data.discount >= 0 && data.discount <= 500000000
+        && data.tax is number && data.tax >= 0 && data.tax <= 500000000
+        && data.total is number && data.total >= 0 && data.total <= 500000000
+        && data.dueDate is string && data.dueDate.size() >= 4 && data.dueDate.size() <= 20
+        && data.status in ['belum_bayar', 'lunas', 'jatuh_tempo']
+        && isOptString(data, 'paymentMethod', 60)
+        && isOptString(data, 'gatewayRef', 80)
+        && isOptString(data, 'paidAt', 40);
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['receiptNumber', 'customerId', 'customerName', 'amount', 'method', 'channel', 'cashierName', 'txDate', 'monthKey', 'createdAt'])
+        && data.keys().hasOnly(['receiptNumber', 'invoiceId', 'invoiceNumber', 'customerId', 'customerName', 'customerOwnerUid', 'amount', 'amountReceived', 'changeAmount', 'method', 'channel', 'cashierName', 'txDate', 'monthKey', 'createdAt'])
+        && isValidId(data.receiptNumber)
+        && isOptString(data, 'invoiceId', 128)
+        && isOptString(data, 'invoiceNumber', 50)
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && isOptString(data, 'customerOwnerUid', 128)
+        && data.amount is number && data.amount >= 0 && data.amount <= 500000000
+        && isOptNumber(data, 'amountReceived', 0, 500000000)
+        && isOptNumber(data, 'changeAmount', 0, 500000000)
+        && data.method is string && data.method.size() >= 1 && data.method.size() <= 60
+        && data.channel in ['kasir', 'gateway_online', 'transfer_bank']
+        && data.cashierName is string && data.cashierName.size() >= 1 && data.cashierName.size() <= 100
+        && data.txDate is string && data.txDate.size() >= 4 && data.txDate.size() <= 20
+        && data.monthKey is string && data.monthKey.size() >= 6 && data.monthKey.size() <= 10;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['title', 'category', 'amount', 'expenseDate', 'monthKey', 'recordedBy', 'createdAt'])
+        && data.keys().hasOnly(['title', 'category', 'amount', 'expenseDate', 'monthKey', 'note', 'recordedBy', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category in ['bandwidth', 'listrik_tower', 'gaji_teknisi', 'perawatan_fo', 'komisi_mitra', 'operasional_lain']
+        && data.amount is number && data.amount >= 0 && data.amount <= 500000000
+        && data.expenseDate is string && data.expenseDate.size() >= 4 && data.expenseDate.size() <= 20
+        && data.monthKey is string && data.monthKey.size() >= 6 && data.monthKey.size() <= 10
+        && isOptString(data, 'note', 300)
+        && data.recordedBy is string && data.recordedBy.size() >= 1 && data.recordedBy.size() <= 120;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll(['ticketNumber', 'customerName', 'subject', 'category', 'priority', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ticketNumber', 'customerId', 'customerName', 'customerOwnerUid', 'subject', 'description', 'category', 'priority', 'status', 'assignedToName', 'resolution', 'createdAt', 'updatedAt'])
+        && isValidId(data.ticketNumber)
+        && isOptString(data, 'customerId', 128)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && isOptString(data, 'customerOwnerUid', 128)
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 160
+        && isOptString(data, 'description', 1000)
+        && data.category in ['loss_signal', 'lambat', 'modem_mati', 'kabel_putus', 'billing', 'lainnya']
+        && data.priority in ['rendah', 'sedang', 'tinggi', 'kritis']
+        && data.status in ['baru', 'diproses', 'selesai', 'ditutup']
+        && isOptString(data, 'assignedToName', 120)
+        && isOptString(data, 'resolution', 500);
+    }
+
+    function isValidFtthNode(data) {
+      return data.keys().hasAll(['code', 'name', 'nodeType', 'lat', 'lng', 'status', 'area', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'name', 'nodeType', 'parentId', 'lat', 'lng', 'capacity', 'usedPorts', 'rxPowerDbm', 'status', 'area', 'customerId', 'createdAt', 'updatedAt'])
+        && isValidId(data.code)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.nodeType in ['OLT', 'ODC', 'ODP', 'ONT']
+        && isOptString(data, 'parentId', 128)
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && isOptNumber(data, 'capacity', 0, 10000)
+        && isOptNumber(data, 'usedPorts', 0, 10000)
+        && isOptNumber(data, 'rxPowerDbm', -60, 10)
+        && data.status in ['online', 'offline', 'gangguan']
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 120
+        && isOptString(data, 'customerId', 128);
+    }
+
+    function isValidNetworkDevice(data) {
+      return data.keys().hasAll(['name', 'deviceType', 'host', 'apiPort', 'status', 'autoIsolir', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'deviceType', 'host', 'apiPort', 'status', 'autoIsolir', 'activeSessions', 'totalBandwidthMbps', 'cpuLoad', 'note', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.deviceType in ['MikroTik', 'RADIUS']
+        && data.host is string && data.host.size() >= 1 && data.host.size() <= 100
+        && data.apiPort is number && data.apiPort >= 1 && data.apiPort <= 65535
+        && data.status in ['terhubung', 'terputus']
+        && data.autoIsolir is bool
+        && isOptNumber(data, 'activeSessions', 0, 1000000)
+        && isOptNumber(data, 'totalBandwidthMbps', 0, 1000000)
+        && isOptNumber(data, 'cpuLoad', 0, 100)
+        && isOptString(data, 'note', 300);
+    }
+
+    function isValidWaLog(data) {
+      return data.keys().hasAll(['customerName', 'phone', 'message', 'triggerType', 'status', 'createdAt'])
+        && data.keys().hasOnly(['customerId', 'customerName', 'phone', 'invoiceNumber', 'message', 'triggerType', 'status', 'sentAt', 'createdAt'])
+        && isOptString(data, 'customerId', 128)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 32
+        && isOptString(data, 'invoiceNumber', 50)
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+        && data.triggerType in ['H-3', 'H-0', 'H+3_isolir', 'manual']
+        && data.status in ['terkirim', 'terjadwal', 'gagal']
+        && isOptString(data, 'sentAt', 40);
+    }
+
+    function isValidSetting(data) {
+      return data.keys().hasOnly(['ispName', 'tagline', 'phone', 'address', 'waTemplate', 'seeded', 'autoIsolirDays', 'gateways', 'updatedAt'])
+        && isOptString(data, 'ispName', 120)
+        && isOptString(data, 'tagline', 200)
+        && isOptString(data, 'phone', 40)
+        && isOptString(data, 'address', 300)
+        && isOptString(data, 'waTemplate', 1000)
+        && (!('seeded' in data) || data.seeded is bool)
+        && isOptNumber(data, 'autoIsolirDays', 0, 60)
+        && (!('gateways' in data) || (data.gateways is list && data.gateways.size() <= 10));
+    }
+
+    // Users & RBAC profiles (PII protected)
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().uid == uid)
+          || (request.auth.uid == uid && incoming().uid == uid && incoming().role == 'pelanggan' && incoming().status == 'aktif')
+          || (isBootstrappedAdmin() && request.auth.uid == uid && incoming().uid == uid && incoming().role == 'admin')
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (request.auth.uid == uid && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'address', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // Internet packages
+    match /packages/{packageId} {
+      allow get: if isSignedIn() && isValidId(packageId);
+      allow list: if isSignedIn() && resource.data.active is bool;
+      allow create: if isAdmin()
+        && isValidId(packageId)
+        && isValidPackage(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(packageId)
+        && isValidPackage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(packageId);
+    }
+
+    // Customers (PII isolated to staff or owning customer)
+    match /customers/{customerId} {
+      allow get: if isSignedIn() && isValidId(customerId) && (isStaff() || existing().ownerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isStaff() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || isMarketing()
+          || isMitra()
+          || (incoming().ownerUid == request.auth.uid && incoming().status == 'nonaktif')
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isOpsStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'onlineStatus', 'rxPowerDbm', 'bandwidthUsedMbps', 'odpCode', 'ontSn', 'ipAddress', 'lat', 'lng', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    // Monthly invoices
+    match /invoices/{invoiceId} {
+      allow get: if isSignedIn() && isValidId(invoiceId) && (isStaff() || existing().customerOwnerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isStaff() || resource.data.customerOwnerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(invoiceId)
+        && isValidInvoice(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(invoiceId)
+        && isValidInvoice(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().customerOwnerUid == request.auth.uid
+            && existing().status != 'lunas'
+            && incoming().status == 'lunas'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'gatewayRef', 'paidAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(invoiceId);
+    }
+
+    // Transactions & thermal receipts
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (isStaff() || existing().customerOwnerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isStaff() || resource.data.customerOwnerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(txId)
+        && isValidTransaction(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin()
+          || (incoming().customerOwnerUid == request.auth.uid && incoming().channel == 'gateway_online')
+        );
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(txId);
+    }
+
+    // Operational expenses
+    match /expenses/{expenseId} {
+      allow get: if isAdmin() && isValidId(expenseId);
+      allow list: if isAdmin() && resource.data.amount >= 0;
+      allow create: if isAdmin()
+        && isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(expenseId);
+    }
+
+    // Complaint & outage tickets
+    match /tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (isStaff() || existing().customerOwnerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isStaff() || resource.data.customerOwnerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isStaff()
+          || (incoming().customerOwnerUid == request.auth.uid && incoming().status == 'baru')
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isOpsStaff() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedToName', 'resolution', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    // FTTH network nodes (OLT, ODC, ODP, ONT)
+    match /ftth_nodes/{nodeId} {
+      allow get: if isSignedIn() && isValidId(nodeId) && isStaff();
+      allow list: if isSignedIn() && isStaff() && resource.data.nodeType in ['OLT', 'ODC', 'ODP', 'ONT'];
+      allow create: if isOpsStaff()
+        && isValidId(nodeId)
+        && isValidFtthNode(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOpsStaff()
+        && isValidId(nodeId)
+        && isValidFtthNode(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(nodeId);
+    }
+
+    // MikroTik & RADIUS devices
+    match /network_devices/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId) && isOpsStaff();
+      allow list: if isSignedIn() && isOpsStaff() && resource.data.deviceType in ['MikroTik', 'RADIUS'];
+      allow create: if isAdmin()
+        && isValidId(deviceId)
+        && isValidNetworkDevice(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOpsStaff()
+        && isValidId(deviceId)
+        && isValidNetworkDevice(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(deviceId);
+    }
+
+    // WhatsApp notification logs
+    match /wa_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin() && resource.data.triggerType in ['H-3', 'H-0', 'H+3_isolir', 'manual'];
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && isValidWaLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(logId)
+        && isValidWaLog(incoming())
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    // Operational settings
+    match /settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && isValidSetting(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && isValidSetting(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

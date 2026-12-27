@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna dan hak akses role aplikasi ISP billing.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin", "teknisi", "pelanggan", "marketing", "mitra"] },
+        "phone": { "type": "string", "maxLength": 32 },
+        "address": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["aktif", "nonaktif"] },
+        "partnerCode": { "type": "string", "maxLength": 40 },
+        "commissionRate": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "status", "createdAt", "updatedAt"]
+    },
+    "ServicePackage": {
+      "title": "ServicePackage",
+      "description": "Paket layanan internet dan profil bandwidth MikroTik/RADIUS.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "speedDownMbps": { "type": "number" },
+        "speedUpMbps": { "type": "number" },
+        "price": { "type": "number" },
+        "mikrotikProfile": { "type": "string", "maxLength": 80 },
+        "radiusGroup": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "speedDownMbps", "speedUpMbps", "price", "mikrotikProfile", "active", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Data pelanggan ISP, informasi PPPoE, status isolir, dan titik koordinat FTTH.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 300 },
+        "packageId": { "type": "string", "maxLength": 128 },
+        "packageName": { "type": "string", "maxLength": 100 },
+        "monthlyFee": { "type": "number" },
+        "dueDay": { "type": "number" },
+        "pppoeUser": { "type": "string", "maxLength": 80 },
+        "ipAddress": { "type": "string", "maxLength": 45 },
+        "odpCode": { "type": "string", "maxLength": 40 },
+        "ontSn": { "type": "string", "maxLength": 64 },
+        "rxPowerDbm": { "type": "number" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "status": { "type": "string", "enum": ["aktif", "isolir", "nonaktif"] },
+        "onlineStatus": { "type": "string", "enum": ["online", "offline"] },
+        "bandwidthUsedMbps": { "type": "number" },
+        "mitraName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "fullName", "phone", "address", "packageName", "monthlyFee", "dueDay", "pppoeUser", "status", "onlineStatus", "lat", "lng", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Tagihan bulanan pelanggan otomatis dan status pembayaran online.",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string", "minLength": 1, "maxLength": 50, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerOwnerUid": { "type": "string", "maxLength": 128 },
+        "customerPhone": { "type": "string", "maxLength": 32 },
+        "packageName": { "type": "string", "maxLength": 100 },
+        "period": { "type": "string", "maxLength": 20 },
+        "amount": { "type": "number" },
+        "discount": { "type": "number" },
+        "tax": { "type": "number" },
+        "total": { "type": "number" },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["belum_bayar", "lunas", "jatuh_tempo"] },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "gatewayRef": { "type": "string", "maxLength": 80 },
+        "paidAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceNumber", "customerId", "customerName", "period", "amount", "discount", "tax", "total", "dueDate", "status", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Pencatatan pembayaran harian dan struk kasir thermal printer.",
+      "type": "object",
+      "properties": {
+        "receiptNumber": { "type": "string", "minLength": 1, "maxLength": 50, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 50 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerOwnerUid": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "amountReceived": { "type": "number" },
+        "changeAmount": { "type": "number" },
+        "method": { "type": "string", "maxLength": 60 },
+        "channel": { "type": "string", "enum": ["kasir", "gateway_online", "transfer_bank"] },
+        "cashierName": { "type": "string", "maxLength": 100 },
+        "txDate": { "type": "string", "maxLength": 20 },
+        "monthKey": { "type": "string", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["receiptNumber", "customerId", "customerName", "amount", "method", "channel", "cashierName", "txDate", "monthKey", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Pengeluaran operasional untuk kalkulasi pendapatan kotor dan bersih bulanan.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["bandwidth", "listrik_tower", "gaji_teknisi", "perawatan_fo", "komisi_mitra", "operasional_lain"] },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string", "maxLength": 20 },
+        "monthKey": { "type": "string", "maxLength": 10 },
+        "note": { "type": "string", "maxLength": 300 },
+        "recordedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "amount", "expenseDate", "monthKey", "recordedBy", "createdAt"]
+    },
+    "Ticket": {
+      "title": "Ticket",
+      "description": "Tiket komplain gangguan jaringan dan penugasan teknisi.",
+      "type": "object",
+      "properties": {
+        "ticketNumber": { "type": "string", "minLength": 1, "maxLength": 50, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerOwnerUid": { "type": "string", "maxLength": 128 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "category": { "type": "string", "enum": ["loss_signal", "lambat", "modem_mati", "kabel_putus", "billing", "lainnya"] },
+        "priority": { "type": "string", "enum": ["rendah", "sedang", "tinggi", "kritis"] },
+        "status": { "type": "string", "enum": ["baru", "diproses", "selesai", "ditutup"] },
+        "assignedToName": { "type": "string", "maxLength": 120 },
+        "resolution": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketNumber", "customerName", "subject", "category", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "FtthNode": {
+      "title": "FtthNode",
+      "description": "Titik perangkat jaringan fiber optik (OLT, ODC, ODP, ONT) untuk monitoring peta real-time.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nodeType": { "type": "string", "enum": ["OLT", "ODC", "ODP", "ONT"] },
+        "parentId": { "type": "string", "maxLength": 128 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "capacity": { "type": "number" },
+        "usedPorts": { "type": "number" },
+        "rxPowerDbm": { "type": "number" },
+        "status": { "type": "string", "enum": ["online", "offline", "gangguan"] },
+        "area": { "type": "string", "maxLength": 120 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "nodeType", "lat", "lng", "status", "area", "createdAt", "updatedAt"]
+    },
+    "NetworkDevice": {
+      "title": "NetworkDevice",
+      "description": "Konfigurasi server NAS MikroTik RouterOS dan FreeRADIUS.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "deviceType": { "type": "string", "enum": ["MikroTik", "RADIUS"] },
+        "host": { "type": "string", "maxLength": 100 },
+        "apiPort": { "type": "number" },
+        "status": { "type": "string", "enum": ["terhubung", "terputus"] },
+        "autoIsolir": { "type": "boolean" },
+        "activeSessions": { "type": "number" },
+        "totalBandwidthMbps": { "type": "number" },
+        "cpuLoad": { "type": "number" },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "deviceType", "host", "apiPort", "status", "autoIsolir", "createdAt", "updatedAt"]
+    },
+    "WaLog": {
+      "title": "WaLog",
+      "description": "Riwayat notifikasi tagihan WhatsApp otomatis.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "invoiceNumber": { "type": "string", "maxLength": 50 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "triggerType": { "type": "string", "enum": ["H-3", "H-0", "H+3_isolir", "manual"] },
+        "status": { "type": "string", "enum": ["terkirim", "terjadwal", "gagal"] },
+        "sentAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "phone", "message", "triggerType", "status", "createdAt"]
+    },
+    "AppSetting": {
+      "title": "AppSetting",
+      "description": "Konfigurasi profil ISP, gateway pembayaran non-rahasia, template WhatsApp, dan status seed.",
+      "type": "object",
+      "properties": {
+        "ispName": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "waTemplate": { "type": "string", "maxLength": 1000 },
+        "seeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Profil pengguna & role RBAC" },
+    "/packages/{packageId}": { "schema": { "$ref": "#/entities/ServicePackage" }, "description": "Paket layanan & profil bandwidth" },
+    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Daftar pelanggan & titik FTTH" },
+    "/invoices/{invoiceId}": { "schema": { "$ref": "#/entities/Invoice" }, "description": "Tagihan bulanan otomatis" },
+    "/transactions/{txId}": { "schema": { "$ref": "#/entities/Transaction" }, "description": "Transaksi pembayaran & struk thermal" },
+    "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Pengeluaran operasional bulanan" },
+    "/tickets/{ticketId}": { "schema": { "$ref": "#/entities/Ticket" }, "description": "Tiket komplain & gangguan" },
+    "/ftth_nodes/{nodeId}": { "schema": { "$ref": "#/entities/FtthNode" }, "description": "Node topologi OLT/ODC/ODP/ONT" },
+    "/network_devices/{deviceId}": { "schema": { "$ref": "#/entities/NetworkDevice" }, "description": "Perangkat MikroTik RouterOS & RADIUS" },
+    "/wa_logs/{logId}": { "schema": { "$ref": "#/entities/WaLog" }, "description": "Log pengiriman notifikasi WhatsApp" },
+    "/settings/{settingId}": { "schema": { "$ref": "#/entities/AppSetting" }, "description": "Pengaturan aplikasi & status seeding" }
+  }
+}
